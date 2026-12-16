@@ -112,18 +112,20 @@ services:
       - TZ=${TZ:-Asia/Shanghai}
       - PUID=1000
       - PGID=1000
-    # user: "0:0" is DELIBERATE and
-    # only for startup: the wrapper
-    # generates the setup code file,
-    # then the upstream entrypoint
-    # gives /data to uid 1000 and
-    # drops privileges with gosu;
-    # the app itself runs as
-    # uid 1000, not root (entrypoint
-    # verified). No privileged mode,
-    # no extra capabilities and no
+    # Non-root (V1 rectification):
+    # the wrapper generates the
+    # setup code file in the app
+    # data folder (which the
+    # installer gives to uid
+    # 1000), then the upstream
+    # entrypoint runs the app
+    # directly as uid 1000 when
+    # started non-root, never as
+    # root (entrypoint verified).
+    # No privileged mode, no
+    # extra capabilities and no
     # docker socket are needed.
-    user: "0:0"
+    user: "1000:1000"
     entrypoint: ["sh", "-c", "mkdir -p /data; if [ ! -s /data/SETUP_CODE.txt ]; then head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \\n' > /data/SETUP_CODE.txt; chmod 600 /data/SETUP_CODE.txt; fi; NEXLORE_SETUP_TOKEN=$(cat /data/SETUP_CODE.txt) exec /entrypoint.sh uvicorn app.main:app --host 0.0.0.0 --workers 1 --no-proxy-headers --no-access-log"]
     # Healthcheck: the upstream
     # image's own probe of
